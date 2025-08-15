@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Miner Clicker ⛏️</title>
+  <meta name="description" content="Um clone de Cookie Clicker com tema de mineração: clique para minerar, compre upgrades, desbloqueie conquistas, automatize produção e desbloqueie prestígio." />
+  <style>
+    :root{
+      --bg:#1a0826; --panel:#2b0e3f; --panel-2:#1f0a2d; --text:#f0e6ff; --muted:#c4a9d8; --accent:#b94cff; --accent-2:#e339ff; --warn:#ffc857;
+      --shadow: 0 10px 30px rgba(0,0,0,.5);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu; color:var(--text); background: radial-gradient(1200px 800px at 70% -10%, #3b1860, var(--bg));} 
+    .app{max-width:1100px; margin:0 auto; padding:16px;}
+    header{display:flex; align-items:center; gap:16px; justify-content:space-between; flex-wrap:wrap}
+    .brand{display:flex; align-items:center; gap:12px}
+    .brand h1{margin:0; font-size:22px; letter-spacing:.5px}
+    .chip{background:linear-gradient(135deg,var(--panel),var(--panel-2)); border:1px solid #3a2540; border-radius:16px; padding:8px 12px; box-shadow:var(--shadow);}
+
+    .grid{display:grid; grid-template-columns: 1fr 340px; gap:16px;}
+    @media (max-width: 950px){ .grid{grid-template-columns: 1fr;} }
+
+    .card{background:linear-gradient(180deg,var(--panel),var(--panel-2)); border:1px solid rgba(255,255,255,0.03); border-radius:16px; padding:16px; box-shadow:var(--shadow)}
+    .stats{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px}
+    .stat{background:#2a1636; border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:12px; text-align:center}
+    .stat .label{color:var(--muted); font-size:12px}
+    .stat .value{font-weight:700; font-size:20px; margin-top:4px}
+
+    .big-button{display:grid; place-items:center; background: radial-gradient(200px 160px at 50% 30%, #3a1b3f, #1f0a2d); border:2px solid rgba(255,255,255,0.03); border-radius:20px; padding:18px; position:relative; cursor:pointer; user-select:none;}
+    .big-button:active{transform:translateY(1px)}
+    .ore-wrap{width:280px; height:280px; position:relative}
+    .ore{width:100%; height:100%;}
+    .ore svg{width:100%; height:100%; filter: drop-shadow(0 6px 20px rgba(0,0,0,.6));}
+    .ore-hit{position:absolute; inset:0; border-radius:50%}
+
+    .hint{color:var(--muted); font-size:13px; text-align:center; margin-top:8px}
+
+    .shop h3{margin:0 0 10px 0}
+    .items{display:flex; flex-direction:column; gap:10px;}
+    .item{display:flex; gap:10px; align-items:center; background:#2a1636; border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:10px}
+    .item .meta{flex:1}
+    .item h4{margin:0 0 4px 0; font-size:16px}
+    .item p{margin:0; color:var(--muted); font-size:13px}
+    .item .cost{font-weight:700}
+    .item button{appearance:none; border:none; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#0b0010; font-weight:800; padding:10px 14px; border-radius:10px; cursor:pointer}
+    .item button:disabled{filter:grayscale(1); opacity:.6; cursor:not-allowed}
+
+    .section-title{display:flex; align-items:center; justify-content:space-between; margin:6px 0 10px}
+    .inline{display:flex; gap:8px; align-items:center}
+    .badge{font-size:12px; padding:2px 8px; border:1px solid rgba(255,255,255,0.03); border-radius:999px; color:var(--muted)}
+
+    .log{max-height:140px; overflow:auto; background:#2a1636; border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:8px; font-size:13px}
+    .log p{margin:.25rem 0; color:#e7d9ff}
+
+    .ach{display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap:8px}
+    .ach .a{background:#2a1636; border:1px solid rgba(255,255,255,0.03); border-radius:12px; padding:10px; font-size:12px}
+    .ach .a.lock{opacity:.55; filter:grayscale(1)}
+
+    .controls{display:flex; gap:8px; flex-wrap:wrap}
+    .controls button{appearance:none; border:1px solid rgba(255,255,255,0.03); background:#35163a; color:#f6e9ff; padding:8px 10px; border-radius:10px; cursor:pointer}
+
+    .toast{position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#2a1636; border:1px solid rgba(255,255,255,0.03); padding:10px 14px; border-radius:12px; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:.35s ease}
+    .toast.show{opacity:1}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand chip">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M11.2 2.3 4 6.8v7.7l7.2 4.5 7.2-4.5V6.8L11.2 2.3Z" fill="#e339ff"/>
+          <path d="M11.2 2.3 4 6.8v7.7l7.2 4.5 7.2-4.5V6.8L11.2 2.3Z" fill="url(#g)" fill-opacity=".25"/>
+          <defs><linearGradient id="g" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#b94cff"/><stop offset="1" stop-color="#e339ff"/></linearGradient></defs>
+        </svg>
+        <h1>Miner Clicker</h1>
+      </div>
+      <div class="controls">
+        <button id="saveBtn">Salvar</button>
+        <button id="loadBtn">Carregar</button>
+        <button id="resetBtn">Resetar</button>
+        <button id="prestigeBtn">Prestigiar</button>
+        <span class="badge" id="prestigeBadge">Prestígio: 0</span>
+      </div>
+    </header>
+
+    <div class="stats card" role="status" aria-live="polite">
+      <div class="stat"><div class="label">Minérios</div><div class="value" id="ore">0</div></div>
+      <div class="stat"><div class="label">Por clique</div><div class="value" id="perClick">1</div></div>
+      <div class="stat"><div class="label">Por segundo</div><div class="value" id="perSec">0</div></div>
+    </div>
+
+    <div class="grid">
+      <main class="card" id="main">
+        <div class="big-button" id="mineBtn" aria-label="Minerar (clique ou espaço)">
+          <div class="ore-wrap">
+            <div class="ore">
+              <!-- Rocha em SVG -->
+              <svg viewBox="0 0 300 300" aria-hidden="true">
+                <defs>
+                  <linearGradient id="rock" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#a77be6"/>
+                    <stop offset="1" stop-color="#6a2fa2"/>
+                  </linearGradient>
+                </defs>
+                <g>
+                  <path d="M65 210 L40 160 L80 90 L150 60 L225 80 L255 140 L235 210 L165 245 Z" fill="url(#rock)"/>
+                  <path d="M80 120 L130 90 L120 130 Z M150 80 L210 95 L185 130 Z M95 200 L150 175 L130 210 Z" fill="#e9d9ff" opacity=".25"/>
+                </g>
+              </svg>
+            </div>
+            <div class="ore-hit" id="hitArea"></div>
+          </div>
+        </div>
+        <p class="hint">Dica: use <strong>Espaço</strong> para minerar. Compre upgrades para aumentar a produção!</p>
+
+        <div class="section-title">
+          <h3>Conquistas</h3>
+          <div class="inline">
+            <span class="badge" id="achCount">0/0</span>
+          </div>
+        </div>
+        <div class="ach" id="achList"></div>
+
+        <div class="section-title">
+          <h3>Registro</h3>
+          <div class="inline"><span class="badge">Autosave a cada 30s</span></div>
+        </div>
+        <div class="log" id="log"></div>
+      </main>
+
+      <aside class="card shop">
+        <div class="section-title">
+          <h3>Loja de Upgrades</h3>
+          <span class="badge" id="multBadge">Multiplicador x1</span>
+        </div>
+        <div class="items" id="shop"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  // --- Utilidades ---
+  const fmt = n => n >= 1e12 ? (n/1e12).toFixed(2)+"T" : n >= 1e9 ? (n/1e9).toFixed(2)+"B" : n >= 1e6 ? (n/1e6).toFixed(2)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"k" : Math.floor(n).toString();
+  const logEl = document.getElementById('log');
+  const toastEl = document.getElementById('toast');
+  const toast = (t)=>{ toastEl.textContent=t; toastEl.classList.add('show'); setTimeout(()=>toastEl.classList.remove('show'), 1600)}
+  function log(msg){ const p=document.createElement('p'); p.textContent = new Date().toLocaleTimeString()+": "+msg; logEl.prepend(p); }
+
+  // --- Estado ---
+  const state = {
+    ore: 0,
+    total: 0,
+    perClickBase: 1,
+    perClickBonus: 0,
+    perSecBase: 0,
+    mult: 1,
+    prestige: 0,
+    items: {},
+    lastTick: performance.now(),
+  };
+
+  const KEY='miner-clicker-save-v1';
+
+  // --- Helpers de produção que aceitam um estado (útil para conquistas)
+  function perClickOf(s = state){ return Math.max(1, (s.perClickBase || 0) + (s.perClickBonus || 0)) * (s.mult || 1); }
+  function perSecOf(s = state){ return Math.max(0, (s.perSecBase || 0)) * (s.mult || 1); }
+
+  // --- Upgrades ---
+  const upgrades = [
+    { id:'pick_stone', name:'Picareta de Pedra', desc:'+1 por clique', base:15, scale:1.15, click:1 },
+    { id:'pick_iron',  name:'Picareta de Ferro',  desc:'+5 por clique', base:200, scale:1.17, click:5 },
+    { id:'cart',       name:'Carrinho de Mina',   desc:'+1 por segundo', base:100, scale:1.15, cps:1 },
+    { id:'drill',      name:'Broca',              desc:'+10 por segundo', base:1000, scale:1.15, cps:10 },
+    { id:'crew',       name:'Equipe de Mineiros', desc:'+50 por segundo', base:10000, scale:1.15, cps:50 },
+    { id:'drone',      name:'Sonda Autônoma',     desc:'+250 por segundo', base:100000, scale:1.15, cps:250 },
+    { id:'smelter',    name:'Fornalha',           desc:'x2 produção (máx. 5)', base:50000, scale:2.0, multx:2, cap:5 },
+  ];
+
+  // --- Conquistas (inclui 4 novas) ---
+  const achs = [
+    { id:'a1', name:'Primeiro Minerio', cond: s=> s.total >= 1 },
+    { id:'a2', name:'Primeira Centena', cond: s=> s.total >= 100 },
+    { id:'a3', name:'Milionário da Mina', cond: s=> s.total >= 1e6 },
+    { id:'a4', name:'Cliqueador', cond: s=> (s.items.pick_stone||0) + (s.items.pick_iron||0) >= 50 },
+    { id:'a5', name:'Indústria Pesada', cond: s=> (s.items.drill||0) + (s.items.crew||0) + (s.items.drone||0) >= 50 },
+    { id:'a6', name:'Tudo em Chamas', cond: s=> (s.items.smelter||0) >= 5 },
+    // novas conquistas adicionadas
+    { id:'a7', name:'Prestigioso', cond: s=> s.prestige >= 1 },
+    { id:'a8', name:'Minerador Lendário', cond: s=> s.total >= 1e9 },
+    { id:'a9', name:'Velocidade Máxima', cond: s=> perSecOf(s) >= 1000 },
+    { id:'a10', name:'Força Bruta', cond: s=> perClickOf(s) >= 500 },
+  ];
+
+  // --- Persistência ---
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); toast('Jogo salvo!'); }catch(e){ toast('Erro ao salvar'); }}
+  function load(){ const raw=localStorage.getItem(KEY); if(!raw){ toast('Nenhum save encontrado'); return; } try{ const data=JSON.parse(raw); // merge carefully
+    state.ore = data.ore || 0; state.total = data.total || 0; state.perClickBase = data.perClickBase || 1; state.perClickBonus = data.perClickBonus || 0; state.perSecBase = data.perSecBase || 0; state.mult = data.mult || 1; state.prestige = data.prestige || 0; state.items = data.items || {}; state.lastTick = performance.now(); updateAll(); toast('Save carregado!'); }catch(e){ toast('Save inválido'); }}
+  function reset(){ if(!confirm('Tem certeza que deseja resetar?')) return; localStorage.removeItem(KEY); location.reload(); }
+
+  document.getElementById('saveBtn').onclick = save;
+  document.getElementById('loadBtn').onclick = load;
+  document.getElementById('resetBtn').onclick = reset;
+
+  // --- Cálculos e UI ---
+  const oreEl = document.getElementById('ore');
+  const pcEl = document.getElementById('perClick');
+  const psEl = document.getElementById('perSec');
+  const multBadge = document.getElementById('multBadge');
+  const prestigeBadge = document.getElementById('prestigeBadge');
+
+  function updateStats(){
+    oreEl.textContent = fmt(state.ore);
+    pcEl.textContent  = fmt(perClickOf());
+    psEl.textContent  = fmt(perSecOf());
+    multBadge.textContent = `Multiplicador x${(state.mult||1)}`;
+    prestigeBadge.textContent = `Prestígio: ${state.prestige}`;
+  }
+
+  function itemCost(u){ const n = state.items[u.id]||0; return Math.floor(u.base * Math.pow(u.scale||1, n)); }
+
+  function renderShop(){
+    const wrap = document.getElementById('shop');
+    wrap.innerHTML = '';
+    for(const u of upgrades){
+      const n = state.items[u.id]||0;
+      const li = document.createElement('div'); li.className='item';
+      li.innerHTML = 
